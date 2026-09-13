@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.auth import router as auth_router
+from app.api.products import router as products_router
 from app.core.config import get_settings
 from app.exceptions import DomainError, InvalidCredentialsError, NotFoundError
 
@@ -11,6 +12,7 @@ settings = get_settings()
 
 app = FastAPI(title=settings.app_name)
 app.include_router(auth_router)
+app.include_router(products_router)
 
 app.add_middleware(
     CORSMiddleware,

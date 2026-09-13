@@ -1,0 +1,42 @@
+"""Product listing and detail endpoints. Every route here requires authentication."""
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.core.database import get_db
+from app.models.product import Location
+from app.repositories.product_repository import ProductRepository
+from app.schemas.product import ProductListResponse, ProductRead
+from app.services.product_service import ProductService
+
+router = APIRouter(
+    prefix="/products", tags=["products"], dependencies=[Depends(get_current_user)]
+)
+
+
+@router.get("", response_model=ProductListResponse)
+def list_products(
+    page: int = Query(1, ge=1, description="1-indexed page number"),
+    page_size: int = Query(20, ge=1, le=100, description="Items per page, max 100"),
+    location: Location | None = Query(None, description="Filter by location: JO or SA"),
+    db: Session = Depends(get_db),
+) -> ProductListResponse:
+    """List products, paginated and optionally filtered by location."""
+    service = ProductService(ProductRepository(db))
+    items, page, page_size, total = service.list_products(
+        page=page, page_size=page_size, location=location
+    )
+    return ProductListResponse(
+        items=[ProductRead.model_validate(item) for item in items],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
+
+
+@router.get("/{product_id}", response_model=ProductRead)
+def get_product(product_id: int, db: Session = Depends(get_db)) -> ProductRead:
+    """Retrieve one product's details."""
+    service = ProductService(ProductRepository(db))
+    product = service.get_product(product_id)
+    return ProductRead.model_validate(product)
