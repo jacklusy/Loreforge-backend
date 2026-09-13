@@ -147,6 +147,30 @@ Response `404` if the order doesn't exist, **or if it belongs to a different use
 (both cases return the same error, so this endpoint never reveals that an order id
 belonging to someone else exists).
 
+### `GET /orders`
+
+Query params: `page` (default 1), `page_size` (default 20, max 100). Lists the
+current user's own orders, newest first — same paginated envelope shape as
+`GET /products`.
+
+### `GET /me`
+
+Response `200`: `{ "id": 1, "email": "demo@tamatem.co", "created_at": "..." }`.
+
+### `PUT /me/password`
+
+Request: `{ "current_password": "...", "new_password": "..." }` (min 8 chars).
+Response `204` on success. Response `400` — **not 401** — if `current_password`
+is wrong: this user is already authenticated, so a wrong confirmation is a
+validation failure, not a dead session (see Design decisions below).
+
+### `GET /me/activity`
+
+Response `200`: up to the 20 most recent audit-log entries for this user —
+`login_success`, `login_failed` (for someone else's failed attempt against an
+email, no user to attach it to, so it won't appear here), `product_purchased`,
+`password_changed` — each with `event_type`, `ip_address`, and `created_at`.
+
 ## Testing
 
 ```bash
