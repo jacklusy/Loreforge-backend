@@ -68,3 +68,81 @@ Run the test suite (no Docker required — it uses an in-memory SQLite DB):
 ```bash
 pytest
 ```
+
+## API reference
+
+Full interactive documentation (request/response schemas, try-it-out) is generated
+automatically at `/docs` (Swagger UI) and `/redoc`. Summary below.
+
+Every endpoint except `/auth/login` and `/health` requires a header:
+`Authorization: Bearer <token>`.
+
+### `POST /auth/login`
+
+Request:
+```json
+{ "email": "demo@tamatem.co", "password": "password123" }
+```
+
+Response `200`:
+```json
+{ "access_token": "eyJhbGciOi...", "token_type": "bearer" }
+```
+
+Response `401` (wrong credentials):
+```json
+{ "detail": "Incorrect email or password" }
+```
+
+### `GET /products`
+
+Query params: `page` (default 1), `page_size` (default 20, max 100), `location`
+(optional, `JO` or `SA`).
+
+Response `200`:
+```json
+{
+  "items": [
+    { "id": 1, "title": "Sword of Valor", "description": "A legendary sword with magical powers", "price": "150.00", "location": "JO" }
+  ],
+  "page": 1,
+  "page_size": 20,
+  "total": 100
+}
+```
+
+### `GET /products/{id}`
+
+Response `200`: a single product object (same shape as one `items` entry above).
+Response `404`: `{ "detail": "Product 123 not found" }`.
+
+### `POST /products/{id}/buy`
+
+Buys exactly one unit of the product. Creates an order and returns receipt data.
+
+Response `201`:
+```json
+{
+  "id": 1,
+  "product_id": 1,
+  "product_title": "Sword of Valor",
+  "price_paid": "150.00",
+  "location": "JO",
+  "created_at": "2026-01-01T12:00:00Z"
+}
+```
+
+Response `404` if the product doesn't exist. Response `401` if the request has no
+(or an invalid) token.
+
+## Testing
+
+```bash
+pytest            # everything
+pytest tests/unit         # service-layer logic, repositories mocked
+pytest tests/integration  # full HTTP request/response, in-memory test DB
+```
+
+20 tests covering: login success/failure, the auth guard on protected routes,
+pagination defaults and page 2, location filtering, product 404s, and the full buy
+flow including that a purchase actually persists an order row.
