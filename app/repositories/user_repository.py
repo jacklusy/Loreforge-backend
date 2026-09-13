@@ -25,3 +25,10 @@ class UserRepository:
         self._db.commit()
         self._db.refresh(user)
         return user
+
+    def update_password(self, user: User, hashed_password: str) -> User:
+        """Update a user's stored password hash."""
+        user.hashed_password = hashed_password
+        self._db.commit()
+        self._db.refresh(user)
+        return user
