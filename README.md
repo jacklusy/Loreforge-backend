@@ -135,6 +135,16 @@ Response `201`:
 Response `404` if the product doesn't exist. Response `401` if the request has no
 (or an invalid) token.
 
+### `GET /orders/{id}`
+
+Retrieve one of the current user's own past orders — lets the frontend reload a
+receipt page after a refresh instead of only having it in memory right after a buy.
+
+Response `200`: same shape as the buy response above.
+Response `404` if the order doesn't exist, **or if it belongs to a different user**
+(both cases return the same error, so this endpoint never reveals that an order id
+belonging to someone else exists).
+
 ## Testing
 
 ```bash
