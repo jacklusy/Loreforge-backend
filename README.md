@@ -146,3 +146,41 @@ pytest tests/integration  # full HTTP request/response, in-memory test DB
 20 tests covering: login success/failure, the auth guard on protected routes,
 pagination defaults and page 2, location filtering, product 404s, and the full buy
 flow including that a purchase actually persists an order row.
+
+## Design decisions & assumptions
+
+- **Sync SQLAlchemy, not async.** Simpler to reason about under a 3-day deadline
+  without losing production quality; async is a documented future enhancement below.
+- **JSON login, not OAuth2 form-based.** `POST /auth/login` takes a plain JSON body
+  rather than the OAuth2 password-grant form FastAPI's tutorial defaults to — a
+  simpler contract for a JSON frontend. Every other endpoint is still protected by a
+  standard `Authorization: Bearer <token>` header, which Swagger's "Authorize" button
+  also understands.
+- **No public registration endpoint.** The assignment only requires logging in with
+  existing credentials, so `scripts/seed_user.py` creates test users directly rather
+  than building an unrequested sign-up flow.
+- **Orders snapshot product data.** An `Order` row stores its own copy of
+  `product_title`/`price_paid`/`location` instead of only a foreign key, so a receipt
+  stays accurate even if the underlying product is later edited or removed.
+- **CSV import and user seeding are idempotent** — safe to run more than once.
+- **`bcrypt` directly, not `passlib`.** `passlib[bcrypt]==1.7.4` throws on modern
+  `bcrypt` (>=4.1) because it reads an attribute (`bcrypt.__about__`) that bcrypt
+  removed — a real, unresolved upstream compatibility break, not a version-pinning
+  problem. Hashing directly with `bcrypt` removes the broken middle layer entirely.
+- **Local dev Postgres runs on host port 5434,** not 5432, because this machine
+  already had unrelated Postgres instances bound to both 5432 and 5433.
+- **The Docker image pins Python 3.12-slim** even though local development used
+  3.14 — 3.12 has mature, stable prebuilt wheels for every C-extension dependency
+  here (`psycopg`, `pydantic-core`), which keeps the container reproducible
+  regardless of the host machine's Python version.
+
+## Trade-offs / future enhancements
+
+- No refresh tokens — a single short-lived access token only.
+- No rate limiting on `/auth/login` (would add to slow brute-forcing in production).
+- No idempotency key on the buy endpoint — a retried request currently creates a
+  second order. A production payment-adjacent endpoint would add an
+  `Idempotency-Key` header check.
+- No caching layer (e.g. Redis) — not warranted at this traffic/data volume.
+- Offset-based pagination rather than keyset/cursor pagination — simpler and
+  sufficient at this data volume; would revisit at much larger scale.
