@@ -16,5 +16,25 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Inside the compose network the DB is reached by service name, on its
+      # container-internal port — this overrides whatever DATABASE_URL is in .env
+      # (which points at localhost for running the app outside Docker).
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/tamatem
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             python -m scripts.import_items &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
 volumes:
   tamatem_pgdata:
