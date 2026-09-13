@@ -22,8 +22,16 @@ class AuthService:
         """
         user = self._user_repository.get_by_email(email)
         if user is None or not verify_password(password, user.hashed_password):
+            # Attribute the attempt to the account when the email is known, even
+            # though the password was wrong — so a user can see in their own
+            # activity feed that someone (possibly them) failed to sign in, the
+            # same "was this you?" signal GitHub/Google-style activity logs show.
+            # A genuinely unknown email has no account to attribute it to.
             self._audit_log_repository.record(
-                event_type="login_failed", ip_address=ip_address, metadata={"email": email}
+                event_type="login_failed",
+                user_id=user.id if user else None,
+                ip_address=ip_address,
+                metadata={"email": email},
             )
             raise InvalidCredentialsError("Incorrect email or password")
 
