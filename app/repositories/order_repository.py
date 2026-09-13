@@ -16,3 +16,7 @@ class OrderRepository:
         self._db.commit()
         self._db.refresh(order)
         return order
+
+    def get_by_id(self, order_id: int) -> Order | None:
+        """Return the order with this id, or None if none exists."""
+        return self._db.get(Order, order_id)
