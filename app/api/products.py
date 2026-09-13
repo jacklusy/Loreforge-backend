@@ -24,12 +24,16 @@ def list_products(
     page: int = Query(1, ge=1, description="1-indexed page number"),
     page_size: int = Query(20, ge=1, le=100, description="Items per page, max 100"),
     location: Location | None = Query(None, description="Filter by location: JO or SA"),
+    search: str | None = Query(None, max_length=100, description="Match title or description"),
+    sort: str = Query(
+        "default", description="default | price_asc | price_desc | title_asc"
+    ),
     db: Session = Depends(get_db),
 ) -> ProductListResponse:
-    """List products, paginated and optionally filtered by location."""
+    """List products, paginated, searchable, and optionally filtered by location."""
     service = ProductService(ProductRepository(db))
     items, page, page_size, total = service.list_products(
-        page=page, page_size=page_size, location=location
+        page=page, page_size=page_size, location=location, search=search, sort=sort
     )
     return ProductListResponse(
         items=[ProductRead.model_validate(item) for item in items],
