@@ -179,9 +179,12 @@ pytest tests/unit         # service-layer logic, repositories mocked
 pytest tests/integration  # full HTTP request/response, in-memory test DB
 ```
 
-20 tests covering: login success/failure, the auth guard on protected routes,
-pagination defaults and page 2, location filtering, product 404s, and the full buy
-flow including that a purchase actually persists an order row.
+40 tests covering: login success/failure (and that each is recorded in the audit
+log), the auth guard on protected routes, pagination defaults and page 2, location
+filtering, product 404s, the full buy flow including that a purchase actually
+persists an order row and an audit entry, order history returning only the
+caller's own orders, and profile management (viewing account info, changing a
+password with the correct/wrong current password, and the activity feed).
 
 ## Design decisions & assumptions
 
@@ -209,6 +212,35 @@ flow including that a purchase actually persists an order row.
   3.14 — 3.12 has mature, stable prebuilt wheels for every C-extension dependency
   here (`psycopg`, `pydantic-core`), which keeps the container reproducible
   regardless of the host machine's Python version.
+- **SQLAlchemy pinned to 2.0.52, not 2.0.36.** 2.0.36 crashes (`TypeError` deep in
+  its typing internals) on any nullable `Mapped[X | None]` column when run under
+  Python 3.14 — a real upstream incompatibility, reproduced and confirmed fixed by
+  the 2.0.52 upgrade before relying on it.
+- **`InvalidCredentialsError` (401) and `InvalidInputError` (400) are deliberately
+  separate exceptions**, not one reused for both. The frontend treats *any* 401
+  from an authenticated request as "the session is dead, log out" — so a wrong
+  *current password* on `PUT /me/password` (the user is already authenticated;
+  they just mistyped a confirmation) must not also be a 401, or it would
+  incorrectly force a logout instead of showing an inline form error.
+- **A minimal audit log (`AuditLog`), not a full admin audit system.** One table —
+  `event_type`, `user_id` (nullable, for failed logins against an unknown email),
+  `ip_address`, a small JSON metadata blob, `created_at` — written on login
+  success/failure and on purchase. Exposed back to the user themselves via
+  `GET /me/activity` rather than left write-only, since a log nobody can ever
+  read is decoration, not a feature. There's no admin UI to browse *other* users'
+  logs — that's a real feature with real scope (auth, pagination, likely search),
+  not a checkbox to tick alongside this one.
+- **No `email_verified_at` or `account_status` on `User`.** Both were considered.
+  Neither is implemented, because nothing in this system would ever set them:
+  there's no registration flow to verify an email against, and no admin action
+  that suspends an account. A column that can only ever hold its default value
+  forever is worse than not having it — it signals a field added to look
+  complete rather than to do anything. Real next steps if this became a real
+  product, not simulated ones.
+- **No separate `transactions` table.** There's no real payment gateway behind
+  this purchase flow, so a "transaction" record would just be `Order` again with
+  invented `payment_method`/`status` fields backed by nothing. `Order` already
+  *is* the transaction record at this system's actual scope.
 
 ## Trade-offs / future enhancements
 
