@@ -1,9 +1,11 @@
-# Tamatem Game Store API
+# Loreforge API
 
 A backend API for browsing digital game items and buying them: JWT-authenticated,
-paginated product listing with location filtering, product detail, and a purchase
-flow that generates an order/receipt. Built with FastAPI, SQLAlchemy 2.0, and
-PostgreSQL.
+paginated product listing with location filtering, product detail, a purchase flow
+that generates an order/receipt, order history, and basic profile management
+(view account, change password, recent activity). Built with FastAPI,
+SQLAlchemy 2.0, and PostgreSQL. Built for a Tamatem technical assessment — see
+`../ROADMAP.md` for the assignment this satisfies.
 
 ## Architecture
 
@@ -11,9 +13,9 @@ Layered, so each concern can be read, tested, and changed independently:
 
 ```
 app/api/          FastAPI routers — parse the request, call one service, return a schema
-app/services/     Business logic (AuthService, ProductService, PurchaseService)
+app/services/     Business logic (AuthService, ProductService, PurchaseService, ProfileService)
 app/repositories/ Data access only — the only layer that talks to SQLAlchemy queries
-app/models/        SQLAlchemy ORM entities (Product, User, Order)
+app/models/        SQLAlchemy ORM entities (Product, User, Order, AuditLog)
 app/schemas/       Pydantic request/response contracts
 app/core/          Settings, DB session/engine, password hashing, JWT
 app/exceptions.py  Domain exceptions, translated to HTTP responses in one place (main.py)
