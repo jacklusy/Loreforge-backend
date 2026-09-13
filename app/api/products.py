@@ -1,11 +1,12 @@
 """Product listing and detail endpoints. Every route here requires authentication."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.product import Location
 from app.models.user import User
+from app.repositories.audit_log_repository import AuditLogRepository
 from app.repositories.order_repository import OrderRepository
 from app.repositories.product_repository import ProductRepository
 from app.schemas.order import OrderRead
@@ -49,10 +50,12 @@ def get_product(product_id: int, db: Session = Depends(get_db)) -> ProductRead:
 @router.post("/{product_id}/buy", response_model=OrderRead, status_code=201)
 def buy_product(
     product_id: int,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> OrderRead:
     """Buy exactly one product and return the resulting order as a receipt."""
-    service = PurchaseService(ProductRepository(db), OrderRepository(db))
-    order = service.buy_product(user_id=current_user.id, product_id=product_id)
+    service = PurchaseService(ProductRepository(db), OrderRepository(db), AuditLogRepository(db))
+    client_ip = request.client.host if request.client else None
+    order = service.buy_product(user_id=current_user.id, product_id=product_id, ip_address=client_ip)
     return OrderRead.model_validate(order)

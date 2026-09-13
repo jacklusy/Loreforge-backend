@@ -18,3 +18,12 @@ class OrderRead(BaseModel):
     price_paid: Decimal
     location: Location
     created_at: datetime
+
+
+class OrderListResponse(BaseModel):
+    """One paginated page of a user's own orders."""
+
+    items: list[OrderRead]
+    page: int
+    page_size: int
+    total: int
