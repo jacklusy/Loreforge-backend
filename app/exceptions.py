@@ -15,4 +15,17 @@ class NotFoundError(DomainError):
 
 
 class InvalidCredentialsError(DomainError):
-    """Raised when login credentials are missing or incorrect."""
+    """Raised when the request's auth token itself is missing, invalid, or expired.
+
+    Deliberately distinct from InvalidInputError below: the frontend treats a 401
+    from this exception as "your session is gone" and force-logs-out. Reusing it
+    for something like "you typed your current password wrong while changing it"
+    would incorrectly trigger that same forced logout on an otherwise-valid
+    session.
+    """
+
+
+class InvalidInputError(DomainError):
+    """Raised when otherwise well-formed input fails a business rule that isn't
+    about the request's auth token — e.g. an incorrect current-password
+    confirmation. Maps to 400 via the DomainError fallback handler."""
