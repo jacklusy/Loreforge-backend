@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Tamatem Game Store API"
 
-    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/tamatem"
+    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5434/tamatem"
 
     jwt_secret_key: str
     jwt_algorithm: str = "HS256"
