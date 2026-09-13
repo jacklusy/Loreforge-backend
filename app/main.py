@@ -1,8 +1,10 @@
 """FastAPI application entrypoint: app factory, middleware, and router registration."""
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
+from app.exceptions import DomainError, InvalidCredentialsError, NotFoundError
 
 settings = get_settings()
 
@@ -15,6 +17,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(NotFoundError)
+def handle_not_found(request: Request, exc: NotFoundError) -> JSONResponse:
+    """Translate a missing-resource domain error into a 404 JSON response."""
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(InvalidCredentialsError)
+def handle_invalid_credentials(request: Request, exc: InvalidCredentialsError) -> JSONResponse:
+    """Translate a failed-login domain error into a 401 JSON response."""
+    return JSONResponse(status_code=401, content={"detail": str(exc)})
+
+
+@app.exception_handler(DomainError)
+def handle_domain_error(request: Request, exc: DomainError) -> JSONResponse:
+    """Fallback for any other business-rule violation: a 400 JSON response."""
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @app.get("/health", tags=["health"])
