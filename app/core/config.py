@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Runtime configuration. Every value can be overridden via the environment."""
 
-    app_name: str = "Tamatem Game Store API"
+    app_name: str = "Loreforge API"
 
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5434/tamatem"
 
