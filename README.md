@@ -1,11 +1,10 @@
 # Loreforge API
 
 A backend API for browsing digital game items and buying them: JWT-authenticated,
-paginated product listing with location filtering, product detail, a purchase flow
-that generates an order/receipt, order history, and basic profile management
-(view account, change password, recent activity). Built with FastAPI,
-SQLAlchemy 2.0, and PostgreSQL. Built for a Tamatem technical assessment — see
-`../ROADMAP.md` for the assignment this satisfies.
+paginated/searchable/sortable product listing with location filtering, product
+detail, a purchase flow that generates an order/receipt, order history, and basic
+profile management (view account, change password, recent activity). Built with
+FastAPI, SQLAlchemy 2.0, and PostgreSQL.
 
 ## Architecture
 
@@ -35,14 +34,15 @@ cp .env.example .env
 docker compose up --build
 ```
 
-This starts PostgreSQL, runs Alembic migrations, imports `data/items.csv`, and starts
-the API — all in one command. The API is then at `http://localhost:8000`, interactive
+This starts PostgreSQL, runs Alembic migrations, imports `data/items.csv`, and seeds
+a demo login (`demo@tamatem.co` / `password123`) before starting the API — all in one
+command, nothing else to run. The API is then at `http://localhost:8000`, interactive
 docs at `http://localhost:8000/docs`.
 
-To create a user to log in as:
+To create a *different* user, or reset the demo one's password:
 
 ```bash
-docker compose exec api python -m scripts.seed_user demo@tamatem.co password123
+docker compose exec api python -m scripts.seed_user <email> <password>
 ```
 
 ### Option B — Local Python
@@ -99,7 +99,10 @@ Response `401` (wrong credentials):
 ### `GET /products`
 
 Query params: `page` (default 1), `page_size` (default 20, max 100), `location`
-(optional, `JO` or `SA`).
+(optional, `JO` or `SA`), `search` (optional, matches title or description,
+case-insensitive), `sort` (optional: `default` | `price_asc` | `price_desc` |
+`title_asc`; an unrecognized value falls back to `default` rather than erroring,
+since it only affects presentation order).
 
 Response `200`:
 ```json
@@ -179,12 +182,14 @@ pytest tests/unit         # service-layer logic, repositories mocked
 pytest tests/integration  # full HTTP request/response, in-memory test DB
 ```
 
-40 tests covering: login success/failure (and that each is recorded in the audit
+44 tests covering: login success/failure (and that each is recorded in the audit
 log), the auth guard on protected routes, pagination defaults and page 2, location
-filtering, product 404s, the full buy flow including that a purchase actually
-persists an order row and an audit entry, order history returning only the
-caller's own orders, and profile management (viewing account info, changing a
-password with the correct/wrong current password, and the activity feed).
+filtering, search (title/description, case-insensitive), sorting (including an
+unrecognized sort value falling back to the default), product 404s, the full buy
+flow including that a purchase actually persists an order row and an audit entry,
+order history returning only the caller's own orders, and profile management
+(viewing account info, changing a password with the correct/wrong current
+password, and the activity feed).
 
 ## Design decisions & assumptions
 

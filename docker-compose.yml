@@ -31,9 +31,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # seed_user creates demo@tamatem.co / password123 (or resets its password if
+    # it already exists) on every start, so a fresh `docker compose up` is
+    # immediately log-in-able with no separate manual step. Both this and
+    # import_items are idempotent — safe to run on every restart.
     command: >
       sh -c "alembic upgrade head &&
              python -m scripts.import_items &&
+             python -m scripts.seed_user demo@tamatem.co password123 &&
              uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
 volumes:
